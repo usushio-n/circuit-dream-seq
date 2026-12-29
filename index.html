@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>回路夢遊 — CIRCUIT DREAM SEQ (复刻练习)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Noto+Sans+JP:wght@200;300;400&family=Noto+Sans+SC:wght@200;300;400&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#121212; --line:#3a3a3a; --txt:#f2f2f0; --gray:#b8b8b8; --dim:#777;
+    --cond:"Barlow Condensed","Arial Narrow","Helvetica Neue Condensed",Arial,sans-serif;
+  }
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg); color:var(--txt);
+    font-family:"Noto Sans JP","Noto Sans SC","Hiragino Sans",sans-serif;
+    background-image:radial-gradient(circle,#262626 1px,transparent 1.3px);
+    background-size:9px 9px;
+    overflow-x:hidden; min-height:100vh;
+  }
+  /* one faint indigo spine line down the exact centre, full height */
+  .spine-line{position:fixed;top:0;bottom:0;left:50%;width:1px;background:rgba(72,92,255,.34);z-index:0;pointer-events:none}
+  main{position:relative;z-index:1;max-width:600px;margin:0 auto;text-align:center;
+    padding:18px 0 calc(140px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+
+  /* ---------- first screen: very low density, everything centred ---------- */
+  .artist{font-family:var(--cond);font-weight:600;font-size:22px;letter-spacing:2px;line-height:1.2;color:#fff}
+  h1{font-weight:200;font-size:44px;letter-spacing:1.05em;text-indent:1.05em;line-height:1.15;margin-top:28px;white-space:nowrap}
+  .rel{font-family:var(--cond);font-weight:600;color:var(--gray);font-size:24px;letter-spacing:3.5px;text-indent:3.5px;line-height:34px;text-transform:uppercase;margin-top:12px}
+  .dots{display:flex;gap:15px;justify-content:center;margin-top:26px}
+  .dots button{width:9px;height:9px;border:1px solid #9a9a9a;border-radius:50%;background:transparent;cursor:pointer;position:relative;padding:0;transition:background .2s}
+  .dots button::after{content:"";position:absolute;inset:-9px;border-radius:50%}
+  .dots button:hover{background:#fff}
+
+  /* two-page CD booklet, centred, hinge = central spine.
+     Closed: cover only, centred. Open 155deg: inner spread. Back cover = left leaf outside. */
+  /* stage is deliberately oversized + overflow visible: at any spin angle the
+     near edge is perspective-magnified, and nothing may clip the booklet.
+     Book spread = 96% of the column; stage height 0.68*col vs book height
+     0.48*col leaves room for that magnification plus the shadow below. */
+  .stage{position:relative;height:calc(min(100vw,600px)*.68);margin-top:40px;overflow:visible;
+    perspective:1600px;perspective-origin:50% 50%;
+    cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
+  .stage:active{cursor:grabbing}
+  .stage:focus-visible{outline:1px solid #666;outline-offset:4px}
+  .book-shadow{position:absolute;left:50%;top:calc(50% + min(100vw,600px)*.265);width:76%;height:30px;border-radius:50%;
+    background:radial-gradient(ellipse at center,rgba(0,0,0,.62),transparent 68%);
+    pointer-events:none;will-change:transform,opacity}
+  .book{position:absolute;left:50%;top:50%;width:min(576px,96%);aspect-ratio:2/1;
+    transform-style:preserve-3d;will-change:transform}
+  .leaf{position:absolute;top:0;width:50%;height:100%;
+    transform-style:preserve-3d;will-change:transform}
+  .leaf.left{left:0;transform-origin:100% 50%}
+  .leaf.right{left:50%;transform-origin:0 50%}
+  .pface{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;background:#e9f2ec;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.28)}
+  .pface.back{transform:rotateY(180deg)}
+  .pface svg{width:100%;height:100%;display:block}
+  .pface .shade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;will-change:opacity}
+  .spine-shadow{position:absolute;left:50%;top:0;width:26px;height:100%;margin-left:-13px;transform:translateZ(2px);
+    background:linear-gradient(90deg,transparent,rgba(0,0,0,.55) 46%,rgba(0,0,0,.75) 50%,rgba(0,0,0,.55) 54%,transparent);
+    opacity:0;pointer-events:none}
+
+  /* play zone: circles / PLAY SEQ / info panel / BPM VOL, waves behind */
+  .playzone{position:relative;margin-top:64px}
+  #wave{position:absolute;left:50%;top:-26px;transform:translateX(-50%);width:100vw;height:calc(100% + 52px);z-index:0;pointer-events:none}
+  .playzone>*:not(#wave){position:relative;z-index:1}
+  .circles{display:flex;justify-content:space-between;width:min(360px,84vw);margin:0 auto}
+  .circles button{width:24px;height:24px;border-radius:50%;border:1.5px solid #eee;background:transparent;cursor:pointer;position:relative;flex:none;padding:0;transition:background .15s}
+  .circles button::after{content:"";position:absolute;inset:-7px;border-radius:50%}
+  .circles button.hit{background:#8a8a8a}
+  .circles button.sel{background:#3d3d3d;border-color:#777}
+  body.playing .circles button.sel{background:#fff;border-color:#fff}
+  .circles button.muted{opacity:.3}
+  .controls{display:grid;grid-template-columns:1fr 1fr;margin-top:34px}
+  .controls .cell-l{text-align:right;padding-right:18px}
+  .controls .cell-r{text-align:left;padding-left:18px}
+  .tbtn{background:none;border:none;color:#fff;font-family:var(--cond);font-weight:700;font-size:24px;letter-spacing:2px;cursor:pointer;text-transform:uppercase;padding:2px 0;line-height:1.2;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .tbtn:hover{color:#aaa}
+  .tbtn:focus-visible{outline:1px solid #888;outline-offset:3px}
+  #seqBtn.active{color:#8a8a8a;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+
+  .panelwrap{position:relative;margin-top:26px}
+  .horizon{position:absolute;top:0;left:50%;transform:translateX(-50%);width:100vw;height:1px;z-index:0;pointer-events:none;opacity:.4;
+    background:linear-gradient(90deg,#3b5bff,#7b4dff 42%,#ff4d8a 78%,#ff5a4d)}
+  .infopanel{position:relative;z-index:1;width:90%;height:40px;margin:0 auto;border:1px solid var(--line);border-radius:6px;
+    display:flex;align-items:center;justify-content:space-between;padding:0 14px;cursor:pointer;background:transparent;text-align:left}
+  .infopanel:focus-visible{outline:1px solid #888;outline-offset:3px}
+  .infopanel .who{font-family:var(--cond);font-size:16px;letter-spacing:1.5px;color:#e8e8e8;white-space:nowrap;overflow:hidden}
+  .infopanel .who b{font-weight:600}
+  .infopanel .gridhint{font-family:var(--cond);font-size:10px;letter-spacing:2.5px;color:#666;flex:none;margin-left:10px}
+  .bpmvol{display:grid;grid-template-columns:1fr 1fr;margin-top:28px;font-family:var(--cond);font-weight:700;font-size:20px;letter-spacing:1.5px;color:#fff}
+  .bpmvol .cell-l{text-align:right;padding-right:20px}
+  .bpmvol .cell-r{text-align:left;padding-left:20px}
+  .dragnum{cursor:ew-resize;touch-action:none;user-select:none;-webkit-user-select:none;padding:4px 2px}
+  .dragnum:focus-visible{outline:1px solid #888;outline-offset:3px}
+  .tinyhint{margin-top:12px;font-family:var(--cond);font-size:10.5px;letter-spacing:2.5px;color:#5c5c5c;text-transform:uppercase}
+
+  /* sequencer grid, collapsed by default */
+  #seqPanel{display:none;width:92%;margin:26px auto 0;text-align:left}
+  #seqPanel.open{display:block}
+  .seqhead{display:flex;justify-content:space-between;gap:10px;font-family:var(--cond);letter-spacing:1.5px;font-size:14px;color:var(--gray);text-transform:uppercase;flex-wrap:wrap}
+  .seqhead b{color:#fff;font-weight:600}
+  .grid{margin-top:14px;display:flex;flex-direction:column;gap:5px}
+  .row{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:8px;padding:3px 4px;border-radius:6px}
+  .row.sel{background:rgba(255,255,255,.05)}
+  .rlabel{font-family:var(--cond);font-size:12.5px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:6px;cursor:pointer;background:none;border:none;text-align:left;padding:2px 0}
+  .rlabel .sw{width:8px;height:8px;border-radius:50%;flex:none}
+  .rlabel b{color:#ddd;font-weight:600}
+  .cells{display:grid;grid-template-columns:repeat(16,1fr);gap:4px}
+  .cell{height:27px;border:1px solid #333;border-radius:4px;background:rgba(255,255,255,.03);cursor:pointer;padding:0;transition:background .08s}
+  .cell:nth-child(4n+1){border-color:#4a4a4a}
+  .cell.on{border-color:transparent}
+  .cell.now{outline:1.5px solid rgba(255,255,255,.85);outline-offset:1px}
+  .row.muted .cells{opacity:.22}
+  .seqtools{display:flex;gap:30px;justify-content:center;margin-top:16px}
+  .seqtools button{background:none;border:none;color:var(--dim);font-family:var(--cond);font-weight:600;letter-spacing:2.5px;font-size:13.5px;cursor:pointer;text-transform:uppercase}
+  .seqtools button:hover{color:#fff}
+
+  /* ---------- tracklist ---------- */
+  .panel{width:92%;margin:150px auto 0;border:1px solid #333;border-radius:14px;padding:0 18px 8px;text-align:left;background:transparent}
+  .phead{height:55px;display:flex;justify-content:space-between;align-items:center}
+  .phead h2{font-family:var(--cond);font-weight:600;font-size:14px;letter-spacing:4px;text-transform:uppercase}
+  .lang{display:flex;gap:2px;font-family:var(--cond);font-size:13px;letter-spacing:1px}
+  .lang button{background:none;border:1px solid transparent;color:#888;cursor:pointer;padding:2px 9px;border-radius:4px;font:inherit}
+  .lang button.on{background:#eee;color:#111}
+  .trow{display:flex;align-items:center;gap:6px;min-height:64px;padding:9px 2px;border-top:1px solid #2b2b2b;cursor:pointer}
+  .trow:hover{background:rgba(255,255,255,.03)}
+  .trow .no{font-family:var(--cond);color:#888;font-size:15px;width:40px;flex:none}
+  .trow .tt{flex:1;min-width:0}
+  .trow .tt div{font-size:17px;font-weight:300;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trow .tt small{color:#888;font-size:12px;font-family:var(--cond);letter-spacing:1.5px;text-transform:uppercase}
+  .trow .dur{font-family:var(--cond);color:#999;font-size:14px;flex:none}
+  .trow.playing .tt div{color:#7ee2b8}
+  .total{text-align:right;color:#888;font-family:var(--cond);letter-spacing:1.5px;font-size:13px;padding:12px 2px 8px;border-top:1px solid #2b2b2b}
+
+  /* ---------- disc ---------- */
+  .cdsec{margin-top:150px}
+  .cdsec h2{font-family:var(--cond);font-weight:600;letter-spacing:4px;text-indent:4px;font-size:15px;text-transform:uppercase;color:var(--gray)}
+  /* stage tall enough for the tilted ellipse + perspective magnification,
+     overflow visible so the disc is never clipped and never overlaps the hint */
+  .cdstage{height:calc(min(360px,84vw)*.82);display:flex;align-items:center;justify-content:center;overflow:visible;
+    perspective:1000px;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline:none}
+  .cdstage:active{cursor:grabbing}
+  .cdstage:focus-visible{outline:1px solid #666;outline-offset:4px}
+  .cd{width:min(360px,84vw);aspect-ratio:1;border-radius:50%;position:relative;will-change:transform;flex:none;
+    box-shadow:0 24px 44px rgba(0,0,0,.5);
+    background:radial-gradient(circle,
+      #101010 0 7%, #e6e2d8 7.5% 11%, #141414 11.5% 15%,
+      #7a5c3e 15.5% 21%, #5da85f 21.5% 27%, #f2a7c8 27.5% 33%,
+      #cfe8e2 33.5% 40%, #1d2a6e 40.5% 47%, #8a6248 47.5% 53%,
+      #175e63 53.5% 60%, #d9d9d9 60.5% 63%, #2a2a2a 63.5% 66%,
+      #175e63 66.5% 72%, #101010 72.5% 100%)}
+  .cd .mark{position:absolute;top:9%;left:50%;transform:translateX(-50%);font-family:var(--cond);
+    font-size:11px;letter-spacing:3px;color:rgba(255,255,255,.85);white-space:nowrap}
+  .cd .hole{position:absolute;left:50%;top:50%;width:13%;height:13%;transform:translate(-50%,-50%);
+    border-radius:50%;background:var(--bg);border:1px solid rgba(255,255,255,.45)}
+  /* spoke + rim dot: the rings are concentric, so without a marker the spin
+     is invisible — this makes drag / inertia / idle tumble readable at a glance */
+  .cd .spoke{position:absolute;left:calc(50% - 1px);top:7%;width:2px;height:36%;border-radius:2px;
+    background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.15));pointer-events:none}
+  .cd .rimdot{position:absolute;left:50%;top:4.5%;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;
+    background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 12px rgba(255,255,255,.55);pointer-events:none}
+  .cdhint{margin-top:6px;font-family:var(--cond);font-size:12.5px;letter-spacing:2px;color:#888;text-transform:lowercase}
+  .viewbtn{margin-top:25px;width:90px;height:36px;border:1px solid #777;border-radius:99px;background:none;color:#eee;
+    font-family:var(--cond);font-weight:600;font-size:14px;letter-spacing:3px;text-indent:3px;cursor:pointer;text-transform:uppercase}
+  .viewbtn:hover{border-color:#fff;color:#fff}
+
+  /* ---------- credits / footer ---------- */
+  .credits{margin-top:150px}
+  .credits h2{font-family:var(--cond);font-weight:600;font-size:27px;letter-spacing:3px;text-indent:3px;margin-bottom:44px}
+  .creditgrid{width:85%;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
+  .creditgrid .role{text-align:right;font-family:var(--cond);font-size:12.5px;letter-spacing:.8px;color:#888;line-height:37px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .creditgrid .name{text-align:left;font-size:15px;font-weight:300;letter-spacing:.08em;color:#eee;line-height:37px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  footer{margin-top:150px}
+  .socials{display:flex;gap:28px;justify-content:center;font-family:var(--cond);font-size:14px;letter-spacing:1.5px;color:#ccc}
+  footer p{margin-top:34px;font-family:var(--cond);font-size:12px;letter-spacing:2px;color:#777;text-transform:uppercase;line-height:2}
+
+  /* ---------- lightbox ---------- */
+  .lightbox{position:fixed;inset:0;z-index:50;background:rgba(5,5,5,.93);display:none;align-items:center;justify-content:center;flex-direction:column}
+  .lightbox.open{display:flex}
+  .lb-art{width:min(90vw,560px);aspect-ratio:1;position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  .lb-art svg{width:100%;height:100%;display:block}
+  .lb-art .lb-page{display:none;width:100%;height:100%}
+  .lb-art .lb-page.on{display:block}
+  .lb-close{position:absolute;top:max(18px,env(safe-area-inset-top,0px));right:22px;width:40px;height:40px;background:none;border:none;cursor:pointer;padding:0}
+  .lb-close::before,.lb-close::after{content:"";position:absolute;left:6px;right:6px;top:50%;height:1px;background:#ddd}
+  .lb-close::before{transform:rotate(45deg)} .lb-close::after{transform:rotate(-45deg)}
+  .lb-arrow{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;background:none;border:none;cursor:pointer;padding:0}
+  .lb-arrow::before{content:"";position:absolute;top:50%;width:26px;height:26px;border-top:1px solid #ccc;border-left:1px solid #ccc}
+  .lb-prev{left:10px} .lb-prev::before{left:14px;transform:translateY(-50%) rotate(-45deg)}
+  .lb-next{right:10px} .lb-next::before{right:14px;transform:translateY(-50%) rotate(135deg)}
+  .lb-dots{display:flex;gap:15px;margin-top:28px}
+  .lb-dots button{width:9px;height:9px;border:1px solid #9a9a9a;border-radius:50%;background:transparent;cursor:pointer;padding:0;position:relative}
+  .lb-dots button::after{content:"";position:absolute;inset:-9px;border-radius:50%}
+  .lb-dots button.on{background:#fff}
+  .lb-cap{margin-top:16px;font-family:var(--cond);font-size:12px;letter-spacing:3px;color:#888;text-transform:uppercase}
+
+  @media(max-width:400px){
+    h1{font-size:38px}
+    .row{grid-template-columns:52px 1fr}
+    .cells{gap:3px}
+    .creditgrid{column-gap:16px}
+  }
+</style>
+</head>
+<body>
+<div class="spine-line"></div>
+
+<!-- self-drawn placeholder artwork, reused by cover + lightbox -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(24)">
+      <rect width="5" height="5" fill="none"/><line x1="0" y1="0" x2="0" y2="5" stroke="#9db8b4" stroke-width="1"/>
+    </pattern>
+    <pattern id="hatch2" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)">
+      <rect width="4" height="4" fill="none"/><line x1="0" y1="0" x2="0" y2="4" stroke="#b9cdc9" stroke-width="0.8"/>
+    </pattern>
+  </defs>
+  <symbol id="art-front" viewBox="0 0 300 300" preserveAspectRatio="none">
+    <rect width="300" height="300" fill="#e7f1ea"/>
+    <polygon points="0,168 118,138 196,168 300,128 300,300 0,300" fill="url(#hatch)" opacity=".55"/>
+    <polygon points="96,300 196,168 300,196 300,300" fill="#f4f8f3" opacity=".8"/>
+    <polygon points="96,300 196,168 236,300" fill="url(#hatch2)" opacity=".6"/>
+    <polygon points="0,300 0,238 74,300" fill="#bcd9e8"/>
+    <path d="M0,0 H300 V96 C236,84 196,128 138,124 C84,120 44,150 0,142 Z" fill="#0d7d84"/>
+    <path d="M118,0 H300 V70 C248,58 214,96 164,104 C196,66 168,30 118,0 Z" fill="#1d2fb8"/>
+    <path d="M0,128 C70,118 108,86 168,84 C224,82 262,58 300,52 V78 C254,88 216,112 158,116 C98,120 52,146 0,152 Z" fill="#0a0a0a"/>
+    <path d="M0,152 C58,144 104,120 162,116 C218,112 258,90 300,82 V92 C256,102 214,124 156,128 C98,132 48,156 0,164 Z" fill="#ff8fc0"/>
+    <path d="M0,164 C52,156 100,134 156,130 C212,126 254,106 300,98 V118 C248,128 202,148 142,152 C88,156 42,176 0,182 Z" fill="#63c74d"/>
+    <polygon points="0,64 62,128 0,168" fill="#c08a7d"/>
+    <polygon points="0,168 62,128 118,150 44,184 0,182" fill="#a9745f"/>
+    <text x="14" y="24" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-size="10" letter-spacing="2" fill="#dff3ee">CIRCUIT DREAM SEQ</text>
+    <text x="13" y="46" font-family="Noto Sans JP,sans-serif" font-weight="300" font-size="19" letter-spacing="4" fill="#ffffff">回路夢遊</text>
+    <text x="14" y="282" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-size="11" letter-spacing="2.5" fill="#33524c">SIGNAL BLOOM</text>
+    <g transform="translate(272,268)"><circle r="9" fill="none" stroke="#33524c" stroke-width="1.6"/><path d="M-6,6 L6,-6" stroke="#33524c" stroke-width="1.6"/></g>
+    <text x="286" y="22" text-anchor="end" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-size="9" letter-spacing="2" fill="#dff3ee">01</text>
+  </symbol>
+  <symbol id="art-inner" viewBox="0 0 300 300">
+    <rect width="300" height="300" fill="#0b3b4a"/>
+    <polygon points="0,300 300,120 300,300" fill="url(#hatch)" opacity=".35"/>
+    <circle cx="150" cy="128" r="72" fill="none" stroke="#63c74d" stroke-width="10"/>
+    <circle cx="150" cy="128" r="48" fill="none" stroke="#ff8fc0" stroke-width="5"/>
+    <circle cx="150" cy="128" r="16" fill="#e7f1ea"/>
+    <text x="150" y="238" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-size="13" letter-spacing="5" fill="#dff3ee">SEQ NOTES</text>
+    <text x="150" y="262" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-size="9.5" letter-spacing="2" fill="#9fc4bd">DRAG DOWN OPEN · SIDEWAYS SPIN</text>
+    <text x="14" y="24" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-size="10" letter-spacing="2" fill="#9fc4bd">INNER</text>
+    <text x="286" y="24" text-anchor="end" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-size="10" letter-spacing="2" fill="#9fc4bd">02</text>
+  </symbol>
+  <symbol id="art-inner-r" viewBox="0 0 300 300">
+    <rect width="300" height="300" fill="#0e4653"/>
+    <polygon points="0,0 300,180 0,300" fill="url(#hatch2)" opacity=".3"/>
+    <circle cx="150" cy="112" r="62" fill="none" stroke="#f2a7c8" stroke-width="8"/>
+    <circle cx="150" cy="112" r="38" fill="none" stroke="#63c74d" stroke-width="5"/>
+    <circle cx="150" cy="112" r="12" fill="#e7f1ea"/>
+    <text x="150" y="216" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-size="13" letter-spacing="5" fill="#dff3ee">HOW TO PLAY</text>
+    <text x="150" y="240" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-size="10" letter-spacing="2" fill="#9fc4bd">DRAG DOWN = OPEN · FILTER OPENS</text>
+    <text x="150" y="260" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-size="10" letter-spacing="2" fill="#9fc4bd">DRAG UP = CLOSE · FILTER CUTS</text>
+    <text x="150" y="280" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-size="10" letter-spacing="2" fill="#9fc4bd">DRAG SIDEWAYS = SPIN · ROTARY</text>
+    <text x="14" y="24" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-size="10" letter-spacing="2" fill="#9fc4bd">INNER</text>
+    <text x="286" y="24" text-anchor="end" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-size="10" letter-spacing="2" fill="#9fc4bd">02</text>
+  </symbol>
+  <symbol id="art-back" viewBox="0 0 300 300" preserveAspectRatio="none">
+    <rect width="300" height="300" fill="#f1ecdf"/>
+    <polygon points="0,300 300,196 300,300" fill="url(#hatch2)" opacity=".45"/>
+    <text x="18" y="36" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="600" font-size="17" letter-spacing="4" fill="#263238">SIGNAL BLOOM</text>
+    <text x="18" y="58" font-family="Noto Sans JP,sans-serif" font-weight="300" font-size="14" letter-spacing="5" fill="#5a6a66">回路夢遊</text>
+    <g font-family="Barlow Condensed,Arial Narrow,sans-serif" font-size="11.5" letter-spacing="2" fill="#4a5a56">
+      <text x="18" y="98">01 KICK</text><text x="18" y="120">02 SNARE</text>
+      <text x="18" y="142">03 HAT</text><text x="18" y="164">04 BASS</text>
+      <text x="162" y="98">05 ARP</text><text x="162" y="120">06 PAD</text>
+      <text x="162" y="142">07 LEAD</text><text x="162" y="164">08 PERC</text>
+    </g>
+    <path d="M0,236 C80,224 150,248 300,222 V300 H0 Z" fill="#0d7d84"/>
+    <path d="M0,252 C90,240 170,262 300,240 V300 H0 Z" fill="#ff8fc0"/>
+    <path d="M0,268 C100,256 190,276 300,258 V300 H0 Z" fill="#63c74d"/>
+    <path d="M0,284 C110,274 210,290 300,276 V300 H0 Z" fill="#141414"/>
+    <text x="282" y="36" text-anchor="end" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-size="10" letter-spacing="2" fill="#8a968f">03</text>
+  </symbol>
+  <symbol id="art-disc" viewBox="0 0 300 300">
+    <rect width="300" height="300" fill="#101010"/>
+    <g fill="none">
+      <circle cx="150" cy="150" r="138" stroke="#175e63" stroke-width="16"/>
+      <circle cx="150" cy="150" r="118" stroke="#8a6248" stroke-width="13"/>
+      <circle cx="150" cy="150" r="101" stroke="#1d2a6e" stroke-width="13"/>
+      <circle cx="150" cy="150" r="84" stroke="#cfe8e2" stroke-width="13"/>
+      <circle cx="150" cy="150" r="67" stroke="#f2a7c8" stroke-width="13"/>
+      <circle cx="150" cy="150" r="50" stroke="#5da85f" stroke-width="13"/>
+      <circle cx="150" cy="150" r="34" stroke="#7a5c3e" stroke-width="12"/>
+    </g>
+    <circle cx="150" cy="150" r="19" fill="#e6e2d8"/>
+    <circle cx="150" cy="150" r="10" fill="#101010"/>
+    <text x="150" y="42" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-size="11" letter-spacing="4" fill="rgba(255,255,255,.85)">SIGNAL BLOOM</text>
+  </symbol>
+</svg>
+
+<main>
+  <div class="artist">Signal Bloom</div>
+  <h1>回路夢遊</h1>
+  <div class="rel">New Album<br>2026.12.29 Release</div>
+  <div class="dots" id="faceDots">
+    <button data-page="0" aria-label="放大查看封面"></button>
+    <button data-page="1" aria-label="放大查看内页"></button>
+    <button data-page="2" aria-label="放大查看封底"></button>
+    <button data-page="3" aria-label="放大查看碟面"></button>
+  </div>
+
+  <div class="stage" id="albumStage" tabindex="0" title="单指上下滑开合专辑（下开上关控制滤波）· 左右拨旋转（惯性+旋转音箱）"
+       aria-label="两页专辑册子，中心固定原地旋转：单指或鼠标上下拖开合（下开上关控制滤波），左右拖拨转专辑，松手惯性继续转并驱动旋转音箱；方向键上下开合、左右拨转">
+    <div class="book-shadow" id="bookShadow"></div>
+    <div class="book" id="book">
+      <div class="leaf left" id="leafLeft">
+        <div class="pface front" id="faceInnerL">
+          <svg aria-hidden="true"><use href="#art-inner"/></svg><i class="shade"></i>
+        </div>
+        <div class="pface back" id="faceBackCover">
+          <svg aria-hidden="true"><use href="#art-back"/></svg><i class="shade"></i>
+        </div>
+      </div>
+      <div class="leaf right" id="leafRight">
+        <div class="pface front" id="faceInnerR">
+          <svg aria-hidden="true"><use href="#art-inner-r"/></svg><i class="shade"></i>
+        </div>
+        <div class="pface back" id="faceFrontCover">
+          <svg aria-hidden="true"><use href="#art-front"/></svg><i class="shade"></i>
+        </div>
+      </div>
+      <div class="spine-shadow" id="spineShadow"></div>
+    </div>
+  </div>
+
+  <div class="playzone">
+    <canvas id="wave"></canvas>
+    <div class="circles" id="circles"></div>
+    <div class="controls">
+      <div class="cell-l"><button class="tbtn" id="playBtn">Play</button></div>
+      <div class="cell-r"><button class="tbtn" id="seqBtn" aria-pressed="false" title="自动轮播 · 长按展开格子">Seq</button></div>
+    </div>
+    <div class="panelwrap">
+      <div class="horizon"></div>
+      <div class="infopanel" id="infoPanel" role="button" tabindex="0" aria-expanded="false" title="点开/收起音序器格子">
+        <span class="who" id="infoWho">seq. <b>Guest 01</b></span>
+        <span class="gridhint" id="gridHint">GRID +</span>
+      </div>
+    </div>
+    <div class="bpmvol">
+      <div class="cell-l"><span class="dragnum" id="bpmDrag" role="slider" tabindex="0" aria-label="BPM，横向拖动调节"
+        aria-valuemin="60" aria-valuemax="180" aria-valuenow="100"><span id="bpmVal">100</span> BPM</span></div>
+      <div class="cell-r"><span class="dragnum" id="volDrag" role="slider" tabindex="0" aria-label="音量，横向拖动调节"
+        aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">VOL&nbsp;&nbsp;<span id="volVal">100%</span></span></div>
+    </div>
+    <div class="tinyhint">点信息框展开格子 · 上下滑开合 · 左右拨旋转</div>
+
+    <section id="seqPanel" aria-label="8 轨 16 步音序器">
+      <div class="seqhead">
+        <span>seq. <b id="seqGuest"></b></span>
+        <span id="filterRead">FILTER 0%</span>
+        <span id="rotaryRead">ROTARY 0%</span>
+        <span id="stepRead">STEP --/16</span>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="seqtools">
+        <button id="presetBtn">Preset</button>
+        <button id="randBtn">Random</button>
+        <button id="clearBtn">Clear</button>
+      </div>
+      <p class="tinyhint" style="text-align:center;margin-top:14px">点格子编节奏 · 点行名静音 · PLAY 8 轨叠加 · SEQ 逐轨轮播</p>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="phead"><h2>Tracklist</h2>
+      <div class="lang"><button class="on" id="langJa">JP</button><button id="langEn">EN</button></div>
+    </div>
+    <div id="tracklist"></div>
+    <div class="total">total 31:24</div>
+  </section>
+
+  <section class="cdsec">
+    <h2>Design</h2>
+    <div class="cdstage" id="cdStage" tabindex="0" role="slider" title="横向拖动旋转 CD，松手惯性继续转"
+         aria-label="碟面旋转：横向拖动旋转，松手带惯性；方向键左右也可拨转"
+         aria-valuemin="0" aria-valuemax="360" aria-valuenow="0">
+      <div class="cd" id="cd"><span class="mark">SIGNAL BLOOM</span><i class="spoke"></i><i class="rimdot"></i><div class="hole"></div></div>
+    </div>
+    <div class="cdhint">drag / swipe to rotate</div>
+    <button class="viewbtn" id="viewBtn">View</button>
+  </section>
+
+  <section class="credits">
+    <h2>Credits</h2>
+    <div class="creditgrid">
+      <div class="role">Lyrics, Vocal</div><div class="name">Guest 01</div>
+      <div class="role">Composed, Arranged</div><div class="name">Guest 02</div>
+      <div class="role">Sequenced (3)</div><div class="name">Guest 03</div>
+      <div class="role">Sequenced (4)</div><div class="name">Guest 04</div>
+      <div class="role">Sequenced (5)</div><div class="name">Guest 05</div>
+      <div class="role">Sequenced (6)</div><div class="name">Guest 06</div>
+      <div class="role">Sequenced (7)</div><div class="name">Guest 07</div>
+      <div class="role">Sequenced (8)</div><div class="name">Guest 08</div>
+      <div class="role">Artwork</div><div class="name">Studio Placeholder</div>
+      <div class="role">Mastering</div><div class="name">Dummy Engineer</div>
+      <div class="role">Replica Practice</div><div class="name">Clean-room rebuild</div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="socials"><span>YouTube</span><span>Instagram</span><span>X</span><span>Official Site</span></div>
+    <p>© 2026 Signal Bloom — fan-made study replica<br>No original artwork, text or audio used</p>
+  </footer>
+</main>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="封面放大查看">
+  <button class="lb-close" id="lbClose" aria-label="关闭"></button>
+  <button class="lb-arrow lb-prev" id="lbPrev" aria-label="上一页"></button>
+  <div class="lb-art" id="lbArt">
+    <div class="lb-page"><svg aria-hidden="true"><use href="#art-front"/></svg></div>
+    <div class="lb-page"><svg aria-hidden="true"><use href="#art-inner"/></svg></div>
+    <div class="lb-page"><svg aria-hidden="true"><use href="#art-back"/></svg></div>
+    <div class="lb-page"><svg aria-hidden="true"><use href="#art-disc"/></svg></div>
+  </div>
+  <button class="lb-arrow lb-next" id="lbNext" aria-label="下一页"></button>
+  <div class="lb-dots" id="lbDots">
+    <button aria-label="第 1 页 封面"></button><button aria-label="第 2 页 内页"></button>
+    <button aria-label="第 3 页 封底"></button><button aria-label="第 4 页 碟面"></button>
+  </div>
+  <div class="lb-cap" id="lbCap">Cover</div>
+</div>
+
+<script>
+"use strict";
+/* ---------- data: all names/titles invented placeholders ---------- */
+const TRACKS=[
+ {guest:"Guest 01",inst:"KICK", color:"#3b5bff",type:"kick", bpm:100},
+ {guest:"Guest 02",inst:"SNARE",color:"#ff5a4d",type:"snare",bpm:112},
+ {guest:"Guest 03",inst:"HAT",  color:"#facc15",type:"hat",  bpm:96},
+ {guest:"Guest 04",inst:"BASS", color:"#2fbf71",type:"bass", bpm:122,notes:[55,55,65.4,49]},
+ {guest:"Guest 05",inst:"ARP",  color:"#ff4d8a",type:"arp",  bpm:108,notes:[440,523.25,659.25,783.99,659.25,523.25]},
+ {guest:"Guest 06",inst:"PAD",  color:"#2ee6a8",type:"pad",  bpm:88, notes:[220,261.63,329.63]},
+ {guest:"Guest 07",inst:"LEAD", color:"#a78bfa",type:"lead", bpm:116,notes:[880,783.99,659.25,587.33,659.25,783.99]},
+ {guest:"Guest 08",inst:"PERC", color:"#fb923c",type:"perc", bpm:104},
+];
+const STEPS=16;
+const PRESET=[
+ "x...x...x...x...",
+ "....x.......x...",
+ "x.x.x.x.x.x.x.x.",
+ "x.....x...x.....",
+ "..x...x...x...x.",
+ "x.......x.......",
+ "......x.......x.",
+ "..x..x....x..x..",
+];
+let pattern=PRESET.map(r=>[...r].map(c=>c==="x"));
+let muted=TRACKS.map(()=>false), selected=0;
+let bpm=TRACKS[0].bpm, vol=100, playing=false, seqMode=false;
+
+/* ---------- build circles + grid ---------- */
+const circlesEl=document.getElementById("circles"),gridEl=document.getElementById("grid");
+const circleBtns=[],cellEls=[],rowEls=[];
+TRACKS.forEach((t,i)=>{
+  const b=document.createElement("button");
+  b.title=t.guest+" / "+t.inst+" / "+t.bpm+" BPM"; b.setAttribute("aria-label",b.title);
+  b.onclick=()=>{
+    selected=i;
+    if(seqMode&&playing){bpm=TRACKS[i].bpm;paintBpm();}
+    refreshSel();
+  };
+  circlesEl.appendChild(b);circleBtns.push(b);
+
+  const row=document.createElement("div");row.className="row";
+  const lab=document.createElement("button");lab.className="rlabel";
+  lab.innerHTML='<span class="sw" style="background:'+t.color+'"></span><b>'+t.inst+"</b>";
+  lab.title="点击静音/取消 "+t.guest;
+  lab.onclick=()=>{muted[i]=!muted[i];refreshSel();};
+  const cells=document.createElement("div");cells.className="cells";cellEls.push([]);
+  for(let s=0;s<STEPS;s++){
+    const c=document.createElement("button");c.className="cell";
+    c.setAttribute("aria-label",t.inst+" step "+(s+1));
+    c.onclick=()=>{pattern[i][s]=!pattern[i][s];selected=i;paintCell(i,s);refreshSel();preview(i);};
+    cells.appendChild(c);cellEls[i].push(c);
+  }
+  row.append(lab,cells);gridEl.appendChild(row);rowEls.push(row);
+});
+function paintCell(i,s){
+  const c=cellEls[i][s];
+  c.classList.toggle("on",pattern[i][s]);
+  c.style.background=pattern[i][s]?TRACKS[i].color:"";
+}
+function paintAll(){TRACKS.forEach((_,i)=>{for(let s=0;s<STEPS;s++)paintCell(i,s);});}
+function refreshSel(){
+  circleBtns.forEach((b,i)=>{b.classList.toggle("sel",i===selected);b.classList.toggle("muted",muted[i]);});
+  rowEls.forEach((r,i)=>{r.classList.toggle("sel",i===selected);r.classList.toggle("muted",muted[i]);});
+  const t=TRACKS[selected];
+  document.getElementById("infoWho").innerHTML="seq. <b>"+t.guest+"</b> — "+t.inst+(muted[selected]?" (muted)":"");
+  document.getElementById("seqGuest").textContent=t.guest+" / "+t.inst;
+}
+paintAll();refreshSel();
+
+/* ---------- BPM / VOL: drag the number, no visible slider ---------- */
+let master=null;   /* declared early: paintVol touches it before audio init */
+const bpmDrag=document.getElementById("bpmDrag"),volDrag=document.getElementById("volDrag");
+function paintBpm(){
+  document.getElementById("bpmVal").textContent=bpm;
+  bpmDrag.setAttribute("aria-valuenow",bpm);
+}
+function paintVol(){
+  document.getElementById("volVal").textContent=vol+"%";
+  volDrag.setAttribute("aria-valuenow",vol);
+  if(master)master.gain.value=vol/100*0.9;
+}
+function setBpm(v){bpm=Math.max(60,Math.min(180,Math.round(v)));TRACKS[selected].bpm=bpm;paintBpm();}
+function setVol(v){vol=Math.max(0,Math.min(100,Math.round(v)));paintVol();}
+function dragNumber(el,get,set,perPx){
+  let startX=null,startV=0;
+  el.addEventListener("pointerdown",e=>{
+    startX=e.clientX;startV=get();
+    try{el.setPointerCapture(e.pointerId);}catch(_){}
+    e.preventDefault();
+  });
+  el.addEventListener("pointermove",e=>{
+    if(startX===null)return;
+    set(startV+(e.clientX-startX)*perPx);
+  });
+  const end=()=>{startX=null;};
+  el.addEventListener("pointerup",end);
+  el.addEventListener("pointercancel",end);
+  el.addEventListener("keydown",e=>{
+    if(e.key==="ArrowRight"||e.key==="ArrowUp"){e.preventDefault();set(get()+1);}
+    if(e.key==="ArrowLeft"||e.key==="ArrowDown"){e.preventDefault();set(get()-1);}
+  });
+}
+dragNumber(bpmDrag,()=>bpm,setBpm,0.45);
+dragNumber(volDrag,()=>vol,setVol,0.45);
+paintBpm();paintVol();
+
+/* ---------- audio engine (all synthesized, no samples) ---------- */
+let ctx=null,analyser=null,filterNode=null,delayNode=null,panner=null,tremGain=null;
+let step=0,nextTime=0,timer=null,firstBar=true;
+function ensureCtx(){
+  if(ctx)return;
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  master=ctx.createGain();analyser=ctx.createAnalyser();analyser.fftSize=2048;
+  filterNode=ctx.createBiquadFilter();filterNode.type="lowpass";filterNode.Q.value=0.9;
+  delayNode=ctx.createDelay(0.05);delayNode.delayTime.value=0.004;   /* Leslie doppler line */
+  panner=ctx.createStereoPanner?ctx.createStereoPanner():ctx.createGain();
+  tremGain=ctx.createGain();
+  master.connect(filterNode);filterNode.connect(delayNode);delayNode.connect(panner);panner.connect(tremGain);
+  tremGain.connect(analyser);analyser.connect(ctx.destination);
+  master.gain.value=vol/100*0.9;
+}
+function wakeAudio(){ensureCtx();if(ctx.state==="suspended")ctx.resume();}
+function env(g,t,a,peak,dur){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);}
+function noiseBuf(){const b=ctx.createBuffer(1,ctx.sampleRate*0.5,ctx.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b;}
+let NB=null;
+function voice(i,t,s){
+  const tr=TRACKS[i],out=master;
+  if(tr.type==="kick"){const o=ctx.createOscillator(),g=ctx.createGain();
+    o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+0.12);
+    env(g,t,0.002,0.95,0.24);o.connect(g).connect(out);o.start(t);o.stop(t+0.26);}
+  else if(tr.type==="snare"||tr.type==="hat"||tr.type==="perc"){
+    if(!NB)NB=noiseBuf();
+    const src=ctx.createBufferSource();src.buffer=NB;
+    const f=ctx.createBiquadFilter(),g=ctx.createGain();
+    if(tr.type==="snare"){f.type="bandpass";f.frequency.value=1800;env(g,t,0.001,0.55,0.16);}
+    else if(tr.type==="hat"){f.type="highpass";f.frequency.value=7500;env(g,t,0.001,0.28,s%4===2?0.14:0.05);}
+    else{f.type="bandpass";f.frequency.value=5200;f.Q.value=6;env(g,t,0.001,0.35,0.09);}
+    src.connect(f).connect(g).connect(out);src.start(t);src.stop(t+0.25);}
+  else{
+    const notes=tr.notes,freq=notes[s%notes.length];
+    const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();
+    if(tr.type==="bass"){o.type="sawtooth";f.type="lowpass";f.frequency.value=420;env(g,t,0.004,0.5,0.22);}
+    else if(tr.type==="arp"){o.type="square";f.type="lowpass";f.frequency.value=3200;env(g,t,0.002,0.16,0.14);}
+    else if(tr.type==="pad"){o.type="triangle";f.type="lowpass";f.frequency.value=1400;env(g,t,0.25,0.2,1.6);}
+    else{o.type="sawtooth";f.type="lowpass";f.frequency.value=2600;env(g,t,0.01,0.14,0.3);}
+    o.frequency.value=freq;o.connect(f).connect(g).connect(out);
+    o.start(t);o.stop(t+1.7);
+    if(tr.type==="pad"){const o2=ctx.createOscillator(),g2=ctx.createGain();
+      o2.type="triangle";o2.frequency.value=freq*1.5;env(g2,t,0.3,0.1,1.6);
+      o2.connect(g2).connect(out);o2.start(t);o2.stop(t+1.7);}
+  }
+}
+function preview(i){wakeAudio();voice(i,ctx.currentTime+0.01,0);}
+function scheduler(){
+  while(nextTime<ctx.currentTime+0.12){
+    const s=step,t=nextTime;
+    if(s===0&&seqMode&&!firstBar){
+      /* SEQ carousel: one bar per guest, then advance; BPM follows the track */
+      selected=(selected+1)%TRACKS.length;
+      bpm=TRACKS[selected].bpm;paintBpm();refreshSel();
+    }
+    if(s===0)firstBar=false;
+    if(seqMode){
+      if(pattern[selected][s]&&!muted[selected])voice(selected,t,s);
+    }else{
+      TRACKS.forEach((_,i)=>{if(pattern[i][s]&&!muted[i])voice(i,t,s);});
+    }
+    const delayMs=Math.max(0,(t-ctx.currentTime)*1000);
+    setTimeout(()=>highlight(s),delayMs);
+    nextTime+=60/bpm/4;               /* 16th notes at current BPM */
+    step=(step+1)%STEPS;
+  }
+}
+let lastStep=-1;
+function highlight(s){
+  if(lastStep>=0)cellEls.forEach(r=>r[lastStep].classList.remove("now"));
+  cellEls.forEach((r,i)=>{r[s].classList.add("now");
+    const sounding=pattern[i][s]&&!muted[i]&&(!seqMode||i===selected);
+    if(sounding&&i!==selected){circleBtns[i].classList.add("hit");
+      setTimeout(()=>circleBtns[i].classList.remove("hit"),110);}});
+  document.getElementById("stepRead").textContent="STEP "+String(s+1).padStart(2,"0")+"/16";
+  lastStep=s;
+}
+const playBtn=document.getElementById("playBtn"),seqBtn=document.getElementById("seqBtn");
+function paintTransport(){
+  playBtn.textContent=playing?"Stop":"Play";
+  seqBtn.classList.toggle("active",seqMode&&playing);
+  seqBtn.setAttribute("aria-pressed",String(seqMode&&playing));
+  document.body.classList.toggle("playing",playing);
+  document.body.dataset.mode=playing?(seqMode?"seq":"play"):"stop";
+}
+function startPlayback(){
+  wakeAudio();
+  if(playing)return;
+  playing=true;step=0;firstBar=true;nextTime=ctx.currentTime+0.06;
+  timer=setInterval(scheduler,25);scheduler();paintTransport();
+}
+function stopPlayback(){
+  playing=false;seqMode=false;clearInterval(timer);
+  if(lastStep>=0)cellEls.forEach(r=>r[lastStep].classList.remove("now"));
+  document.getElementById("stepRead").textContent="STEP --/16";
+  paintTransport();
+}
+playBtn.onclick=()=>{playing?stopPlayback():(seqMode=false,startPlayback());};
+seqBtn.onclick=()=>{
+  if(longPressFired){longPressFired=false;return;}
+  if(seqMode&&playing)return;                 /* pressing SEQ again does not stop */
+  seqMode=true;
+  bpm=TRACKS[selected].bpm;paintBpm();
+  if(playing){step=0;firstBar=true;nextTime=Math.max(nextTime,ctx.currentTime+0.03);paintTransport();}
+  else startPlayback();
+};
+paintTransport();
+
+/* grid expand: tap info panel, or long-press SEQ */
+const seqPanel=document.getElementById("seqPanel"),infoPanel=document.getElementById("infoPanel");
+function toggleGrid(force){
+  const open=typeof force==="boolean"?force:!seqPanel.classList.contains("open");
+  seqPanel.classList.toggle("open",open);
+  infoPanel.setAttribute("aria-expanded",String(open));
+  document.getElementById("gridHint").textContent=open?"GRID −":"GRID +";
+}
+infoPanel.addEventListener("click",()=>toggleGrid());
+infoPanel.addEventListener("keydown",e=>{
+  if(e.key==="Enter"||e.key===" "){e.preventDefault();toggleGrid();}
+});
+let longPressTimer=null,longPressFired=false;
+seqBtn.addEventListener("pointerdown",()=>{
+  longPressFired=false;
+  longPressTimer=setTimeout(()=>{longPressFired=true;toggleGrid();},550);
+});
+["pointerup","pointerleave","pointercancel"].forEach(ev=>
+  seqBtn.addEventListener(ev,()=>clearTimeout(longPressTimer)));
+seqBtn.addEventListener("contextmenu",e=>e.preventDefault());
+
+document.getElementById("presetBtn").onclick=()=>{pattern=PRESET.map(r=>[...r].map(c=>c==="x"));paintAll();};
+document.getElementById("clearBtn").onclick=()=>{pattern=TRACKS.map(()=>Array(STEPS).fill(false));paintAll();};
+document.getElementById("randBtn").onclick=()=>{
+  const density=[.28,.14,.5,.3,.34,.1,.18,.3];
+  pattern=TRACKS.map((_,i)=>Array.from({length:STEPS},(_,s)=>
+    i===0?s%4===0:i===1?s%8===4:Math.random()<density[i]));
+  paintAll();};
+
+/* ---------- two-page booklet: fixed centre, two gestures ----------
+   openAngle A: 0 = closed (cover only), 155 = spread open (inner pages).
+   spinAngle: whole booklet rotateY around its own central vertical axis.
+   The centre NEVER moves: no translate drift, spine stays on the centre line;
+   rotation is in place. Gesture disambiguation on single-finger drag: once
+   displacement passes ~10px the dominant axis locks the gesture —
+   vertical = open/close (down open, up close, ~240px full travel, drives the
+   lowpass), horizontal = spin (drag sideways, release = inertia). One gesture
+   never switches mode; release resets. Pinch stays a secondary open gesture,
+   wheel stays open/close. Open angle is unchanged while spinning, so the back
+   shows cover/inner pages per the current openness. Leslie depth/phase are
+   driven by spin angular velocity (phase locked to spin angle); sliding
+   open/close adds only a slight effect. */
+const stage=document.getElementById("albumStage"),book=document.getElementById("book"),
+  leafLeft=document.getElementById("leafLeft"),leafRight=document.getElementById("leafRight"),
+  bookShadow=document.getElementById("bookShadow"),
+  spineShadow=document.getElementById("spineShadow"),
+  shadeInnerL=document.querySelector("#faceInnerL .shade"),
+  shadeBackCover=document.querySelector("#faceBackCover .shade"),
+  shadeInnerR=document.querySelector("#faceInnerR .shade"),
+  shadeFrontCover=document.querySelector("#faceFrontCover .shade"),
+  filterRead=document.getElementById("filterRead"),
+  rotaryRead=document.getElementById("rotaryRead");
+const OPEN_MAX=155, DRAG_FULL_PX=240;            /* deg, px of vertical travel for full open */
+const SPIN_DEG_PER_PX=0.55, SPIN_MAX_VEL=7200;   /* deg/px while dragging; 20 rev/s cap */
+const expAlpha=(h,tau)=>1-Math.exp(-h/tau);
+const clampOpen=v=>Math.max(0,Math.min(OPEN_MAX,v));
+let openAngle=0,targetOpen=0,openVel=0;          /* critically damped spring to target */
+let prevOpen=0,lastOpenVel=0,smoothOpenVel=0;    /* deg/s, slight Leslie contribution */
+let spinAngle=0,targetSpin=0,spinVel=0;          /* deg, deg, deg/s (inertia after release) */
+let lastSpinVel=0,smoothSpinVel=0;               /* deg/s, drives Leslie depth */
+let rotaryDepth=0,audioPhase=0;
+let gestureMode="idle";                          /* idle|pending|open|rotate|pinch */
+function cutoffHz(open){return 160*Math.pow(18000/160,open);}
+/* load demo: closed cover, then springs open to the full spread (no spin) */
+if(matchMedia("(prefers-reduced-motion: reduce)").matches){
+  openAngle=targetOpen=prevOpen=OPEN_MAX;
+}else{
+  setTimeout(()=>{if(gestureMode==="idle")targetOpen=OPEN_MAX;},380);
+}
+const pointers=new Map();
+let startX=0,startY=0,startOpen=0,startSpin=0,pinchStart=0,pinchOpenStart=0;
+let spinSamples=[];                              /* {t,spin} recent drag samples for release velocity */
+function grabAlbum(){                            /* touch = immediate takeover, centre stays put */
+  spinVel=0;targetSpin=spinAngle;
+  targetOpen=openAngle;openVel=0;
+}
+function anchorGesture(x,y){
+  startX=x;startY=y;startOpen=targetOpen;startSpin=targetSpin;
+  spinSamples=[];
+}
+stage.addEventListener("pointerdown",e=>{
+  wakeAudio();
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  try{stage.setPointerCapture(e.pointerId);}catch(_){}
+  if(pointers.size===1){
+    grabAlbum();
+    gestureMode="pending";
+    anchorGesture(e.clientX,e.clientY);
+  }else if(pointers.size===2){
+    grabAlbum();
+    gestureMode="pinch";
+    const p=[...pointers.values()];
+    pinchStart=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+    pinchOpenStart=targetOpen;
+  }
+});
+stage.addEventListener("pointermove",e=>{
+  if(!pointers.has(e.pointerId))return;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(gestureMode==="pinch"&&pointers.size===2){
+    const p=[...pointers.values()];
+    const dist=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+    targetOpen=clampOpen(pinchOpenStart+(dist-pinchStart)*0.6);  /* spread = open */
+    return;
+  }
+  if(pointers.size!==1)return;
+  const dx=e.clientX-startX,dy=e.clientY-startY;
+  if(gestureMode==="pending"){
+    if(Math.max(Math.abs(dx),Math.abs(dy))<10)return;   /* wait for a dominant axis */
+    gestureMode=Math.abs(dx)>=Math.abs(dy)?"rotate":"open";  /* lock for this gesture */
+    if(gestureMode==="rotate")
+      spinSamples=[{t:e.timeStamp,spin:startSpin}];
+  }
+  if(gestureMode==="open"){
+    targetOpen=clampOpen(startOpen+dy*OPEN_MAX/DRAG_FULL_PX);  /* down open, up close */
+  }else if(gestureMode==="rotate"){
+    targetSpin=startSpin+dx*SPIN_DEG_PER_PX;
+    spinSamples.push({t:e.timeStamp,spin:targetSpin});
+    while(spinSamples.length>2&&e.timeStamp-spinSamples[0].t>140)spinSamples.shift();
+  }
+});
+function releaseSpinVelocity(now){
+  /* finger velocity from the last ~120ms of drag, then non-linear gain:
+     slow drags x2.4 (fine control kept), fast flicks approach x9.5,
+     smooth saturation at the 20 rev/s cap instead of a hard clip. */
+  const recent=spinSamples.filter(s=>now-s.t<=160);
+  if(recent.length<2)return 0;
+  const a=recent[0],b=recent[recent.length-1],dt=(b.t-a.t)/1000;
+  if(dt<=0.01)return 0;
+  let raw=(b.spin-a.spin)/dt;                    /* deg/s at 1:1 drag mapping */
+  const holdMs=now-b.t;
+  if(holdMs>40)raw*=Math.exp(-holdMs/90);        /* held still before release = no fling */
+  const gain=2.4+7.1*(1-Math.exp(-Math.abs(raw)/900));
+  return SPIN_MAX_VEL*Math.tanh(raw*gain/SPIN_MAX_VEL);
+}
+function endPointer(e){
+  const wasMode=gestureMode;
+  pointers.delete(e.pointerId);
+  if(pointers.size===1){                          /* pinch -> one finger, re-anchor pending */
+    grabAlbum();
+    gestureMode="pending";
+    const p=[...pointers.values()][0];
+    anchorGesture(p.x,p.y);
+  }else if(pointers.size===0){
+    if(wasMode==="rotate")spinVel=releaseSpinVelocity(e.timeStamp);
+    /* open release: stays at current openness; rotate release: inertia takes over */
+    gestureMode="idle";
+    spinSamples=[];
+  }
+}
+stage.addEventListener("pointerup",endPointer);
+stage.addEventListener("pointercancel",endPointer);
+stage.addEventListener("wheel",e=>{
+  e.preventDefault();wakeAudio();
+  const d=e.deltaY*(e.deltaMode===1?16:1);
+  targetOpen=clampOpen(targetOpen+d*0.28);        /* scroll down = open, up = close */
+},{passive:false});
+stage.addEventListener("keydown",e=>{
+  if(e.key==="ArrowDown"){e.preventDefault();wakeAudio();targetOpen=OPEN_MAX;}
+  if(e.key==="ArrowUp"){e.preventDefault();wakeAudio();targetOpen=0;}
+  if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+    e.preventDefault();wakeAudio();
+    const impulse=e.key==="ArrowRight"?2160:-2160;
+    spinVel=SPIN_MAX_VEL*Math.tanh((spinVel+impulse)/SPIN_MAX_VEL);
+    targetSpin=spinAngle;
+  }
+});
+function stepAlbum(h){                            /* h in ms, sub-stepped by caller */
+  const hs=h/1000;
+  /* opening: critically damped spring (omega 10), zero overshoot, frame-rate independent */
+  const OMEGA=10;
+  openVel+=(OMEGA*OMEGA*(targetOpen-openAngle)-2*OMEGA*openVel)*hs;
+  openAngle+=openVel*hs;
+  if(openAngle<0){openAngle=0;openVel=Math.max(0,openVel);}
+  if(openAngle>OPEN_MAX){openAngle=OPEN_MAX;openVel=Math.min(0,openVel);}
+  const openDelta=openAngle-prevOpen;prevOpen=openAngle;
+  const instOpenVel=openDelta/hs;lastOpenVel=instOpenVel;
+  smoothOpenVel+=(Math.abs(instOpenVel)-smoothOpenVel)*expAlpha(h,70);
+  /* spin: super-smooth follow while dragging (38ms), strong inertia after release.
+     Friction is dt-independent: exponential decay tau 5.2s + small Coulomb term
+     so it glides for many turns yet settles cleanly instead of creeping. */
+  let spinDelta=0;
+  if(gestureMode==="rotate"){
+    spinDelta=(targetSpin-spinAngle)*expAlpha(h,38);
+    spinAngle+=spinDelta;
+    spinVel=spinDelta/hs;
+  }else if(spinVel!==0){
+    spinDelta=spinVel*hs;
+    spinAngle+=spinDelta;
+    spinVel*=Math.exp(-h/5200);
+    const coulomb=14*hs;
+    spinVel=Math.abs(spinVel)<=coulomb?0:spinVel-Math.sign(spinVel)*coulomb;
+    if(Math.abs(spinVel)<6)spinVel=0;
+    targetSpin=spinAngle;
+  }
+  const instSpinVel=spinDelta/hs;lastSpinVel=instSpinVel;
+  smoothSpinVel+=(Math.abs(instSpinVel)-smoothSpinVel)*expAlpha(h,70);
+  /* Leslie driven by spin speed: faster spin = deeper, stopped = decays to 0.
+     Opening/closing slide adds only a slight contribution. */
+  const depthTarget=Math.max(
+    0.95*(1-Math.exp(-smoothSpinVel/300)),
+    0.38*(1-Math.exp(-smoothOpenVel/240)));
+  rotaryDepth+=(depthTarget-rotaryDepth)*expAlpha(h,depthTarget>rotaryDepth?110:480);
+  if(rotaryDepth<0.001&&depthTarget<0.001)rotaryDepth=0;
+  /* phase locked to spin angle (plus a slight open-slide contribution) */
+  audioPhase+=spinDelta*Math.PI/180+openDelta*Math.PI/180*0.55;
+  return instOpenVel;
+}
+function renderAlbum(){
+  const open01=openAngle/OPEN_MAX;
+  /* leaf angles: closed right leaf folds onto left (cover out); open both tilt 12.5deg */
+  const leftTilt=(180-openAngle)/2*Math.min(1,openAngle/OPEN_MAX);
+  const rightAngle=-(180-openAngle)+leftTilt;
+  leafLeft.style.transform="rotateY("+leftTilt+"deg)";
+  leafRight.style.transform="rotateY("+rightAngle+"deg)";
+  /* centre pinned: fixed translate, fixed slight tilt, rotateY in place only —
+     no drift, spine always on the centre line, open angle untouched by spin */
+  book.style.transform="translate(-50%,-50%) rotateX(3deg) rotateY("+spinAngle+"deg)";
+  const facing=Math.abs(Math.cos(spinAngle*Math.PI/180));
+  bookShadow.style.transform="translate(-50%,0) scaleX("+((0.55+0.45*open01)*(0.25+0.75*facing))+")";
+  bookShadow.style.opacity=0.85;
+  spineShadow.style.opacity=(openAngle<14?0:(0.16+0.5*(1-open01)))*(0.35+0.65*facing);
+  /* per-face shading from leaf angle + whole-book spin vs viewer */
+  const shade=deg=>Math.round(0.42*(1-Math.max(0,Math.cos(deg*Math.PI/180)))*1000)/1000;
+  shadeInnerL.style.opacity=shade(leftTilt+spinAngle);
+  shadeBackCover.style.opacity=shade(leftTilt+180+spinAngle);
+  shadeInnerR.style.opacity=shade(rightAngle+spinAngle);
+  shadeFrontCover.style.opacity=shade(rightAngle+180+spinAngle);
+  return open01;
+}
+
+/* ---------- lightbox ---------- */
+const lightbox=document.getElementById("lightbox"),
+  lbPages=[...document.querySelectorAll(".lb-page")],
+  lbDots=[...document.querySelectorAll("#lbDots button")],
+  lbCap=document.getElementById("lbCap");
+const LB_CAPS=["Cover","Inner","Back Cover","Disc"];
+let lbIndex=0;
+function paintLb(){
+  lbPages.forEach((p,i)=>p.classList.toggle("on",i===lbIndex));
+  lbDots.forEach((d,i)=>d.classList.toggle("on",i===lbIndex));
+  lbCap.textContent=LB_CAPS[lbIndex]+" · "+(lbIndex+1)+" / 4";
+}
+function openLb(i){lbIndex=((i%4)+4)%4;paintLb();lightbox.classList.add("open");}
+function closeLb(){lightbox.classList.remove("open");}
+document.querySelectorAll("#faceDots button").forEach(b=>
+  b.addEventListener("click",()=>openLb(+b.dataset.page)));
+document.getElementById("viewBtn").addEventListener("click",()=>openLb(3));
+document.getElementById("lbClose").addEventListener("click",closeLb);
+document.getElementById("lbPrev").addEventListener("click",()=>openLb(lbIndex-1));
+document.getElementById("lbNext").addEventListener("click",()=>openLb(lbIndex+1));
+lbDots.forEach((d,i)=>d.addEventListener("click",()=>openLb(i)));
+lightbox.addEventListener("click",e=>{if(e.target===lightbox)closeLb();});
+addEventListener("keydown",e=>{
+  if(!lightbox.classList.contains("open"))return;
+  if(e.key==="Escape")closeLb();
+  if(e.key==="ArrowLeft")openLb(lbIndex-1);
+  if(e.key==="ArrowRight")openLb(lbIndex+1);
+});
+let lbTouchX=null;
+const lbArt=document.getElementById("lbArt");
+lbArt.addEventListener("pointerdown",e=>{lbTouchX=e.clientX;});
+lbArt.addEventListener("pointerup",e=>{
+  if(lbTouchX===null)return;
+  const dx=e.clientX-lbTouchX;lbTouchX=null;
+  if(dx<-42)openLb(lbIndex+1);else if(dx>42)openLb(lbIndex-1);
+});
+
+/* ---------- disc: tilted ellipse, drag to spin with inertia, idle tumble ----------
+   Horizontal drag rotates the disc in its own plane (spoke/rim dot + label
+   make it visible); release keeps the smoothed finger velocity and decays
+   with a long tau. Idle: slow spin drift + gentle tilt tumble so the disc
+   is visibly alive. VIEW opens the disc page of the lightbox (above). */
+const cd=document.getElementById("cd"),cdStage=document.getElementById("cdStage");
+const CD_REDUCED=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let cdSpin=0,cdVel=0,cdDragX=null,cdLastT=0;
+cdStage.addEventListener("pointerdown",e=>{
+  cdDragX=e.clientX;cdLastT=e.timeStamp;cdVel=0;
+  try{cdStage.setPointerCapture(e.pointerId);}catch(_){}
+});
+cdStage.addEventListener("pointermove",e=>{
+  if(cdDragX===null)return;
+  const dx=e.clientX-cdDragX,dt=Math.max(1,e.timeStamp-cdLastT);
+  cdSpin+=dx*1.1;
+  cdVel=cdVel*0.65+(dx*1.1/(dt/1000))*0.35;      /* smoothed release velocity */
+  cdDragX=e.clientX;cdLastT=e.timeStamp;
+});
+const cdEnd=e=>{
+  if(cdDragX!==null&&e.timeStamp-cdLastT>90)cdVel=0;  /* held still = no fling */
+  cdDragX=null;
+};
+cdStage.addEventListener("pointerup",cdEnd);
+cdStage.addEventListener("pointercancel",cdEnd);
+cdStage.addEventListener("keydown",e=>{
+  if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+    e.preventDefault();
+    cdVel+=e.key==="ArrowRight"?720:-720;
+  }
+});
+
+/* ---------- waves behind the play zone ---------- */
+const wave=document.getElementById("wave"),wctx=wave.getContext("2d");
+let waveData=null;
+function sizeWave(){
+  const r=wave.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);
+  wave.width=Math.max(2,r.width*dpr);wave.height=Math.max(2,r.height*dpr);
+}
+sizeWave();addEventListener("resize",sizeWave);
+const WAVE_COLORS=["#3b5bff","#ff4d8a","#2ee6a8"];
+function drawWave(now){
+  const W=wave.width,H=wave.height;
+  if(!W||!H)return;
+  wctx.clearRect(0,0,W,H);
+  let data=null;
+  if(analyser&&playing){
+    if(!waveData||waveData.length!==analyser.fftSize)waveData=new Uint8Array(analyser.fftSize);
+    analyser.getByteTimeDomainData(waveData);data=waveData;
+  }
+  wctx.lineWidth=Math.max(1,H/220);
+  WAVE_COLORS.forEach((color,li)=>{
+    wctx.strokeStyle=color;
+    wctx.globalAlpha=data?0.42-li*0.07:0.10;
+    wctx.beginPath();
+    const mid=H*(0.34+li*0.16),phase=now*0.00035*(1+li*0.4)+li*2.1;
+    for(let x=0;x<=W;x+=4){
+      let y=mid+Math.sin(x/W*Math.PI*3+phase)*H*0.035*Math.sin(x/W*Math.PI);
+      if(data){
+        const idx=Math.floor(((x/W)+li*0.13)%1*data.length);
+        y+=(data[idx]/128-1)*H*0.20*Math.sin(x/W*Math.PI);
+      }
+      x===0?wctx.moveTo(x,y):wctx.lineTo(x,y);
+    }
+    wctx.stroke();
+  });
+  wctx.globalAlpha=1;
+}
+
+/* ---------- main frame loop ---------- */
+let lastFrame=performance.now(),lastReadout=0;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(50,Math.max(1,now-lastFrame));lastFrame=now;
+  const n=Math.max(2,Math.min(4,Math.round(dt/8.333))),h=dt/n;
+  for(let i=0;i<n;i++)stepAlbum(h);
+  const open=renderAlbum();
+  const rpm=Math.round(smoothSpinVel/6);
+  stage.dataset.angle=openAngle.toFixed(1);
+  stage.dataset.velocity=Math.round(lastOpenVel);
+  stage.dataset.openSpeed=Math.round(smoothOpenVel);
+  stage.dataset.spin=spinAngle.toFixed(1);
+  stage.dataset.spinVelocity=Math.round(lastSpinVel);
+  stage.dataset.rpm=rpm;
+  stage.dataset.mode=gestureMode;
+  stage.dataset.filter=Math.round(open*100);
+  stage.dataset.rotary=Math.round(rotaryDepth/0.95*100);
+  if(now-lastReadout>=120){
+    lastReadout=now;
+    const hz=cutoffHz(open);
+    filterRead.textContent="FILTER "+Math.round(open*100)+"% · "+
+      (hz>=1000?(hz/1000).toFixed(1)+" kHz":Math.round(hz)+" Hz");
+    rotaryRead.textContent="ROTARY "+Math.round(rotaryDepth/0.95*100)+"% · "+rpm+" RPM";
+  }
+  /* Leslie: pan + tremolo + doppler delay + cutoff wobble, driven by spin velocity */
+  if(ctx&&panner&&tremGain&&filterNode&&delayNode){
+    const th=audioPhase,t=ctx.currentTime,d=rotaryDepth;
+    if(panner.pan)panner.pan.setTargetAtTime(Math.sin(th)*d,t,0.012);
+    tremGain.gain.setTargetAtTime(1-d*0.45*(0.5+0.5*Math.cos(0.7*th)),t,0.012);
+    delayNode.delayTime.setTargetAtTime(0.004+d*0.0025*Math.sin(th+Math.PI/2),t,0.01);
+    const hz=Math.max(70,Math.min(19000,cutoffHz(open)*(1+d*0.22*Math.cos(th))));
+    filterNode.frequency.setTargetAtTime(hz,t,0.012);
+  }
+  /* disc: inertia after release, slow idle spin + tilt tumble when settled */
+  if(cdDragX===null){
+    cdSpin+=cdVel*dt/1000+(CD_REDUCED?0:dt*0.010);   /* inertia + idle drift ~10deg/s */
+    cdVel*=Math.exp(-dt/1500);
+    if(Math.abs(cdVel)<0.5)cdVel=0;
+  }
+  const tumbleX=CD_REDUCED?0:Math.sin(now*0.00045)*3.2;
+  const tumbleZ=CD_REDUCED?0:Math.sin(now*0.00032+1.3)*2.2;
+  cd.style.transform="rotateZ("+(-27+tumbleZ)+"deg) rotateX("+(64+tumbleX)+"deg) rotateZ("+cdSpin+"deg)";
+  cdStage.dataset.angle=cdSpin.toFixed(1);
+  cdStage.dataset.velocity=Math.round(cdVel);
+  const cdDeg=Math.round(((cdSpin%360)+360)%360);
+  if(cdStage.getAttribute("aria-valuenow")!=cdDeg)cdStage.setAttribute("aria-valuenow",cdDeg);
+  drawWave(now);
+}
+requestAnimationFrame(frame);
+
+/* ---------- tracklist (invented titles) ---------- */
+const SONGS=[
+ ["回路の入口","Guest 01","2:41","Circuit Entrance"],
+ ["断線ダンス","Guest 02","3:05","Broken-Wire Dance"],
+ ["点滅する夢","Guest 03","2:58","Blinking Dream"],
+ ["低音の部屋","Guest 04","3:22","Bass Room"],
+ ["高速アルペジオ","Guest 05","2:47","High-Speed Arpeggio"],
+ ["霧のパッド","Guest 06","3:40","Fog Pad"],
+ ["信号のリード","Guest 07","3:11","Signal Lead"],
+ ["打撃の庭","Guest 08","2:36","Percussion Garden"],
+ ["全員集合","All Guests","4:02","Everyone Together"],
+ ["回路の出口","Guest 01","3:02","Circuit Exit"],
+];
+let lang="ja";
+function paintSongs(){
+  document.getElementById("tracklist").innerHTML=SONGS.map((s,i)=>
+   '<div class="trow" data-i="'+i+'"><span class="no">'+String(i+1).padStart(2,"0")+"</span>"+
+   '<div class="tt"><div>'+(lang==="ja"?s[0]:s[3])+"</div><small>seq. "+s[1]+"</small></div>"+
+   '<span class="dur">'+s[2]+"</span></div>").join("");
+  document.querySelectorAll(".trow").forEach(r=>r.onclick=()=>{
+    document.querySelectorAll(".trow").forEach(x=>x.classList.remove("playing"));
+    r.classList.add("playing");
+    const i=+r.dataset.i;
+    if(i<8){selected=i;refreshSel();}
+    if(!playing){seqMode=false;startPlayback();}
+  });
+}
+paintSongs();
+const lj=document.getElementById("langJa"),le=document.getElementById("langEn");
+lj.onclick=()=>{lang="ja";lj.classList.add("on");le.classList.remove("on");paintSongs();};
+le.onclick=()=>{lang="en";le.classList.add("on");lj.classList.remove("on");paintSongs();};
+</script>
+</body>
+</html>
